@@ -20,7 +20,6 @@ import java.util.Locale;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -345,8 +344,6 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Bord à bord déclaré explicitement (Android 15+ l'impose) : les marges des barres restent gérées par Capacitor.
-        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         preparerNotifications();
         // Ouverte depuis une notification (appli fermée) : la page visée s'ouvre une fois le site chargé.
