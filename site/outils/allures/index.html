@@ -423,7 +423,7 @@ function render(){
   tb+='<tr class="pt"><td>Arrivée</td><td>'+fmtFull(T)+'</td></tr>';
   document.getElementById("tb").innerHTML=tb;
   var pace=fmt(p).padStart(4,"0");
-  document.getElementById("bande").innerHTML='<div class="bm"><span>Pace<em>Drop</em></span><small>AI coach running · pacedrop.app</small></div><div class="bc"><div class="bp">'+fmtFull(p).slice(3)+' /km</div>'+br+'<div class="bf">ARRIVÉE &nbsp; '+fmtFull(T)+'</div></div>';
+  document.getElementById("bande").innerHTML='<div class="bm"><span>Pace<em>Drop</em></span><small>AI coach running · pacedrop.app</small></div><div class="bc"><div class="bp">'+fmtFull(p).slice(3)+' &#47;km</div>'+br+'<div class="bf">ARRIVÉE &nbsp; '+fmtFull(T)+'</div></div>';
   document.getElementById("note-strat").textContent=strat==="neg"?"Départ prudent : première moitié 1 % plus lente ("+fmt(p*1.01)+" /km), seconde 1 % plus rapide ("+fmt(p*0.99)+" /km).":"Allure régulière : même allure du début à la fin.";
 }
 document.getElementById("dist").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;D=+b.dataset.d;var df={"42.195":[3,8,0],"21.0975":[1,45,0],"10":[0,50,0],"5":[0,25,0]}[b.dataset.d];document.getElementById("h").value=df[0];document.getElementById("m").value=String(df[1]).padStart(2,"0");document.getElementById("s").value=String(df[2]).padStart(2,"0");this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render();});
