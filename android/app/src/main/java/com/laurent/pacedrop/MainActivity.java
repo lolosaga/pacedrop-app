@@ -14,7 +14,11 @@ import android.util.Base64;
 import android.widget.Toast;
 import android.os.CancellationSignal;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import java.util.ArrayList;
 import android.view.View;
 import java.util.Locale;
 import android.view.WindowManager;
@@ -50,6 +54,69 @@ public class MainActivity extends BridgeActivity {
     private TextToSpeech voix;
     private boolean voixPrete = false;
     private String enAttente = null;
+
+    // ---- Dictée de la note du Carnet : reconnaissance vocale native, le texte revient à la page ----
+    private SpeechRecognizer reconnaisseur;
+
+    private void versPage(String js) {
+        WebView web = getBridge() != null ? getBridge().getWebView() : null;
+        if (web != null) web.evaluateJavascript(js, null);
+    }
+
+    private void dicteeErreur(String code) {
+        versPage("window.__dicteeErreur && window.__dicteeErreur(" + JSONObject.quote(code) + ");");
+    }
+
+    private void dicteeDemarrerNatif() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.RECORD_AUDIO }, 4103);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { dicteeErreur("indisponible"); return; }
+        dicteeArreterNatif();
+        try {
+            reconnaisseur = SpeechRecognizer.createSpeechRecognizer(this);
+            reconnaisseur.setRecognitionListener(new RecognitionListener() {
+                private void texte(Bundle donnees) {
+                    ArrayList<String> liste = donnees == null ? null : donnees.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (liste != null && !liste.isEmpty()) {
+                        versPage("window.__dicteeTexte && window.__dicteeTexte(" + JSONObject.quote(liste.get(0)) + ");");
+                    }
+                }
+                @Override public void onPartialResults(Bundle donnees) { texte(donnees); }
+                @Override public void onResults(Bundle donnees) {
+                    texte(donnees);
+                    versPage("window.__dicteeFin && window.__dicteeFin();");
+                }
+                @Override public void onError(int erreur) {
+                    if (erreur == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) dicteeErreur("refuse");
+                    else if (erreur == SpeechRecognizer.ERROR_NO_MATCH || erreur == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                            || erreur == SpeechRecognizer.ERROR_CLIENT) versPage("window.__dicteeFin && window.__dicteeFin();");
+                    else dicteeErreur("erreur");
+                }
+                @Override public void onReadyForSpeech(Bundle donnees) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float niveau) { }
+                @Override public void onBufferReceived(byte[] tampon) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int type, Bundle donnees) { }
+            });
+            Intent intention = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intention.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intention.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+            intention.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            reconnaisseur.startListening(intention);
+        } catch (Throwable e) {
+            dicteeErreur("erreur");
+        }
+    }
+
+    private void dicteeArreterNatif() {
+        if (reconnaisseur != null) {
+            try { reconnaisseur.cancel(); reconnaisseur.destroy(); } catch (Throwable ignore) { }
+            reconnaisseur = null;
+        }
+    }
 
     private void parlerNatif(final String texte) {
         if (voix == null) {
@@ -144,6 +211,13 @@ public class MainActivity extends BridgeActivity {
         /** Lit un texte à voix haute (synthèse vocale d'Android, en français) : la WebView n'a pas speechSynthesis. */
         @JavascriptInterface
         public void parler(final String texte) { runOnUiThread(() -> parlerNatif(texte)); }
+
+        /** Dictée : la page appelle dicteeDemarrer() ; le texte revient par window.__dicteeTexte(texte), la fin par __dicteeFin(), un souci par __dicteeErreur(code). */
+        @JavascriptInterface
+        public void dicteeDemarrer() { runOnUiThread(() -> dicteeDemarrerNatif()); }
+
+        @JavascriptInterface
+        public void dicteeArreter() { runOnUiThread(() -> { if (reconnaisseur != null) { try { reconnaisseur.stopListening(); } catch (Throwable ignore) { } } }); }
 
         @JavascriptInterface
         public void taire() { runOnUiThread(() -> { enAttente = null; if (voix != null && voixPrete) voix.stop(); }); }
@@ -336,6 +410,11 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] resultats) {
         super.onRequestPermissionsResult(code, permissions, resultats);
+        if (code == 4103) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) dicteeDemarrerNatif();
+            else dicteeErreur("refuse");
+            return;
+        }
         if (code != 4101) return;
         boolean ok = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         WebView web = getBridge() != null ? getBridge().getWebView() : null;
