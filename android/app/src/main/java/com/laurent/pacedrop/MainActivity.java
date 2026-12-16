@@ -180,8 +180,15 @@ public class MainActivity extends BridgeActivity {
 
     /** Une notification touchée ouvre la page visée (clé « url » : un chemin du site, jamais une adresse extérieure). */
     private void ouvrirDepuisNotification(Intent intent) {
-        if (intent == null || intent.getExtras() == null) return;
-        String url = intent.getStringExtra("url");
+        if (intent == null) return;
+        String url = intent.getExtras() != null ? intent.getStringExtra("url") : null;
+        // Lien https://app.pacedrop.app/... touché ailleurs (ex. « Ouvrir dans PaceDrop » dans Claude) : on garde chemin et paramètres.
+        Uri lien = intent.getData();
+        if (url == null && lien != null && "app.pacedrop.app".equalsIgnoreCase(lien.getHost())) {
+            String chemin = lien.getEncodedPath();
+            if (chemin == null || chemin.isEmpty()) chemin = "/";
+            url = lien.getEncodedQuery() != null ? chemin + "?" + lien.getEncodedQuery() : chemin;
+        }
         if (url == null || !url.startsWith("/") || url.startsWith("//")) return;
         final WebView web = getBridge() != null ? getBridge().getWebView() : null;
         if (web == null) return;
