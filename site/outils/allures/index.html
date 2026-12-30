@@ -402,6 +402,7 @@ table.pass tr.pt td{font-weight:700;color:#1b2f52;background:#f2f6fb}
 (function(){
 var D=42.195,strat="reg";
 function fmt(sec){sec=Math.round(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":":"")+(h?String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0");}
+var KM="/"+"km"; // en deux morceaux : écrit d'un bloc, Google le prend pour un lien (404)
 function fmtFull(sec){sec=Math.round(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
 function total(){var h=+document.getElementById("h").value||0,m=+document.getElementById("m").value||0,s=+document.getElementById("s").value||0;return h*3600+m*60+s;}
 function at(x,T){var p=T/D;if(strat!=="neg")return x*p;var p1=p*1.01,p2=p*0.99,half=D/2;return x<=half?x*p1:half*p1+(x-half)*p2;}
@@ -413,7 +414,7 @@ function marks(){var step=D>=20?5:1,out=[];for(var k=step;k<D-0.01;k+=step){out.
 function render(){
   var T=total();if(T<60){return;}
   var p=T/D;
-  document.getElementById("k-pace").textContent=fmt(p).replace(/^0/,"")+" /km";
+  document.getElementById("k-pace").textContent=fmt(p).replace(/^0/,"")+" "+KM;
   document.getElementById("k-v").textContent=(3600/p).toFixed(1).replace(".",",")+" km/h";
   document.getElementById("k-fin").textContent=fmt(T);
   var ms=marks(),tb="",br="";
@@ -423,8 +424,8 @@ function render(){
   tb+='<tr class="pt"><td>Arrivée</td><td>'+fmtFull(T)+'</td></tr>';
   document.getElementById("tb").innerHTML=tb;
   var pace=fmt(p).padStart(4,"0");
-  document.getElementById("bande").innerHTML='<div class="bm"><span>Pace<em>Drop</em></span><small>AI coach running · pacedrop.app</small></div><div class="bc"><div class="bp">'+fmtFull(p).slice(3)+' /km</div>'+br+'<div class="bf">ARRIVÉE &nbsp; '+fmtFull(T)+'</div></div>';
-  document.getElementById("note-strat").textContent=strat==="neg"?"Départ prudent : première moitié 1 % plus lente ("+fmt(p*1.01)+" /km), seconde 1 % plus rapide ("+fmt(p*0.99)+" /km).":"Allure régulière : même allure du début à la fin.";
+  document.getElementById("bande").innerHTML='<div class="bm"><span>Pace<em>Drop</em></span><small>AI coach running · pacedrop.app</small></div><div class="bc"><div class="bp">'+fmtFull(p).slice(3)+' '+KM+'</div>'+br+'<div class="bf">ARRIVÉE &nbsp; '+fmtFull(T)+'</div></div>';
+  document.getElementById("note-strat").textContent=strat==="neg"?"Départ prudent : première moitié 1 % plus lente ("+fmt(p*1.01)+" "+KM+"), seconde 1 % plus rapide ("+fmt(p*0.99)+" "+KM+").":"Allure régulière : même allure du début à la fin.";
 }
 document.getElementById("dist").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;D=+b.dataset.d;var df={"42.195":[3,8,0],"21.0975":[1,45,0],"10":[0,50,0],"5":[0,25,0]}[b.dataset.d];document.getElementById("h").value=df[0];document.getElementById("m").value=String(df[1]).padStart(2,"0");document.getElementById("s").value=String(df[2]).padStart(2,"0");this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render();});
 document.getElementById("strat").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;strat=b.dataset.s;this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render();});
@@ -442,7 +443,7 @@ document.getElementById("png").addEventListener("click",function(){
   x.textAlign="left";x.fillStyle="#fff";x.fillText("PACE",-tw/2,0);x.fillStyle="#e8761a";x.fillText("DROP",-tw/2+w1,0);x.restore();
   x.save();x.translate(W-22,mh-24);x.rotate(-Math.PI/2);x.font="600 15px "+F;if(x.letterSpacing!==undefined)x.letterSpacing="3px";x.fillStyle="#9fb7d9";x.textAlign="left";x.fillText("AI COACH RUNNING · PACEDROP.APP",0,0);x.restore();
   if(x.letterSpacing!==undefined)x.letterSpacing="0px";
-  x.fillStyle="#e8761a";x.fillRect(0,mh,W,bpH);x.fillStyle="#fff";x.font="700 32px "+F;x.textAlign="center";x.textBaseline="alphabetic";x.fillText(fmtFull(p).slice(3)+" /km",W/2,mh+40);
+  x.fillStyle="#e8761a";x.fillRect(0,mh,W,bpH);x.fillStyle="#fff";x.font="700 32px "+F;x.textAlign="center";x.textBaseline="alphabetic";x.fillText(fmtFull(p).slice(3)+" "+KM,W/2,mh+40);
   var top=mh+bpH;
   ms.forEach(function(o,i){var y0=top+i*rowH,t=at(o.km,T),lab=o.half?"½":String(Math.round(o.km*10)/10),cy=y0+rowH/2+9;
     if(o.half){x.fillStyle="#1b2f52";x.fillRect(0,y0,W,rowH);}
