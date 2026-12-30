@@ -1,0 +1,5 @@
+# Une seule version des pages légales, celle de l'appli (backend). Anciennes adresses gardées pour les liens déjà publiés.
+/privacy        https://app.pacedrop.app/confidentialite   301
+/privacy.html   https://app.pacedrop.app/confidentialite   301
+/mentions       https://app.pacedrop.app/mentions-legales  301
+/mentions.html  https://app.pacedrop.app/mentions-legales  301
